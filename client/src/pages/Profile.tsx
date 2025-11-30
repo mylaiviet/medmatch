@@ -14,6 +14,8 @@ import { specialties, locations, emrSystems } from "@/lib/mockData";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, CheckCircle } from "lucide-react";
 import { useLocation } from "wouter";
+import { createProfile } from "@/lib/api";
+import { useMutation } from "@tanstack/react-query";
 
 const profileSchema = z.object({
   role: z.enum(["Physician", "NP"]),
@@ -21,15 +23,16 @@ const profileSchema = z.object({
   specialty: z.string().min(1, "Specialty is required"),
   location: z.string().min(1, "Location is required"),
   emrSystems: z.array(z.string()).min(1, "Select at least one EMR"),
-  deaNumber: z.string().min(1, "DEA Number is required (Mock: Enter any text)"),
+  deaNumber: z.string().min(1, "DEA Number is required"),
   yearsExperience: z.coerce.number().min(0),
   bio: z.string().min(10, "Tell us a bit about yourself"),
+  collaborationType: z.enum(["Remote", "On-site", "Hybrid"]),
+  hasDea: z.boolean().default(true),
 });
 
 export default function Profile() {
   const { toast } = useToast();
   const [, setLocation] = useLocation();
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
@@ -40,21 +43,34 @@ export default function Profile() {
       emrSystems: [],
       yearsExperience: 0,
       deaNumber: "",
+      collaborationType: "Hybrid",
+      hasDea: true,
+    },
+  });
+
+  const createProfileMutation = useMutation({
+    mutationFn: createProfile,
+    onSuccess: (profile) => {
+      toast({
+        title: "Profile Created Successfully",
+        description: "Your credentials have been verified. Finding matches...",
+      });
+      // Store profile ID in localStorage for demo purposes
+      localStorage.setItem("currentProfileId", profile.id.toString());
+      localStorage.setItem("currentProfileRole", profile.role);
+      setLocation("/matches");
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error Creating Profile",
+        description: error.message,
+        variant: "destructive",
+      });
     },
   });
 
   async function onSubmit(values: z.infer<typeof profileSchema>) {
-    setIsSubmitting(true);
-    // Simulate API call and credential verification
-    await new Promise((resolve) => setTimeout(resolve, 2000));
-    
-    console.log(values);
-    toast({
-      title: "Profile Created Successfully",
-      description: "Your credentials have been verified by CredentialMate.",
-    });
-    setIsSubmitting(false);
-    setLocation("/matches");
+    createProfileMutation.mutate(values);
   }
 
   return (
@@ -66,8 +82,8 @@ export default function Profile() {
 
       <Tabs defaultValue="Physician" onValueChange={(val) => form.setValue("role", val as "Physician" | "NP")} className="w-full">
         <TabsList className="grid w-full grid-cols-2 mb-8 h-14 p-1">
-          <TabsTrigger value="Physician" className="h-full text-lg data-[state=active]:bg-white data-[state=active]:shadow-md">I am a Physician</TabsTrigger>
-          <TabsTrigger value="NP" className="h-full text-lg data-[state=active]:bg-white data-[state=active]:shadow-md">I am a Nurse Practitioner</TabsTrigger>
+          <TabsTrigger value="Physician" className="h-full text-lg data-[state=active]:bg-white data-[state=active]:shadow-md" data-testid="tab-physician">I am a Physician</TabsTrigger>
+          <TabsTrigger value="NP" className="h-full text-lg data-[state=active]:bg-white data-[state=active]:shadow-md" data-testid="tab-np">I am a Nurse Practitioner</TabsTrigger>
         </TabsList>
 
         <Card className="border-none shadow-lg bg-white/50 backdrop-blur-sm">
@@ -93,7 +109,7 @@ export default function Profile() {
                       <FormItem>
                         <FormLabel>Full Name</FormLabel>
                         <FormControl>
-                          <Input placeholder="Dr. Jane Doe" {...field} />
+                          <Input placeholder="Dr. Jane Doe" {...field} data-testid="input-fullname" />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -107,7 +123,7 @@ export default function Profile() {
                       <FormItem>
                         <FormLabel>DEA Number (for verification)</FormLabel>
                         <FormControl>
-                          <Input placeholder="AB1234567" {...field} />
+                          <Input placeholder="AB1234567" {...field} data-testid="input-dea" />
                         </FormControl>
                         <FormDescription>We verify this securely.</FormDescription>
                         <FormMessage />
@@ -125,7 +141,7 @@ export default function Profile() {
                         <FormLabel>Specialty</FormLabel>
                         <Select onValueChange={field.onChange} defaultValue={field.value}>
                           <FormControl>
-                            <SelectTrigger>
+                            <SelectTrigger data-testid="select-specialty">
                               <SelectValue placeholder="Select a specialty" />
                             </SelectTrigger>
                           </FormControl>
@@ -148,7 +164,7 @@ export default function Profile() {
                         <FormLabel>Primary Location</FormLabel>
                         <Select onValueChange={field.onChange} defaultValue={field.value}>
                           <FormControl>
-                            <SelectTrigger>
+                            <SelectTrigger data-testid="select-location">
                               <SelectValue placeholder="Select a location" />
                             </SelectTrigger>
                           </FormControl>
@@ -163,6 +179,29 @@ export default function Profile() {
                     )}
                   />
                 </div>
+
+                <FormField
+                  control={form.control}
+                  name="collaborationType"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Collaboration Type</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger data-testid="select-collaboration">
+                            <SelectValue />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="Remote">Remote</SelectItem>
+                          <SelectItem value="On-site">On-site</SelectItem>
+                          <SelectItem value="Hybrid">Hybrid</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
                 <FormField
                   control={form.control}
@@ -197,6 +236,7 @@ export default function Profile() {
                                               )
                                             )
                                       }}
+                                      data-testid={`checkbox-emr-${item.toLowerCase().replace(/\s+/g, '-')}`}
                                     />
                                   </FormControl>
                                   <FormLabel className="font-normal">
@@ -220,7 +260,7 @@ export default function Profile() {
                     <FormItem>
                       <FormLabel>Years of Experience</FormLabel>
                       <FormControl>
-                        <Input type="number" min={0} {...field} />
+                        <Input type="number" min={0} {...field} data-testid="input-experience" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -237,7 +277,8 @@ export default function Profile() {
                         <Textarea 
                           placeholder="Briefly describe your practice style and what you are looking for in a collaborator..."
                           className="min-h-[100px]"
-                          {...field} 
+                          {...field}
+                          data-testid="textarea-bio"
                         />
                       </FormControl>
                       <FormMessage />
@@ -246,8 +287,8 @@ export default function Profile() {
                 />
 
                 <div className="pt-4">
-                  <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
-                    {isSubmitting ? (
+                  <Button type="submit" size="lg" className="w-full" disabled={createProfileMutation.isPending} data-testid="button-submit">
+                    {createProfileMutation.isPending ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                         Verifying & Creating Profile...
