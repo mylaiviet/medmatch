@@ -1,0 +1,35 @@
+You are building an MVP web application for matching physicians and nurse practitioners (NPs) based on their collaboration needs. The platform allows both parties to submit detailed profiles (including specialty, work schedule, location, EMR system, and DEA credentials) and find compatible matches. The matching algorithm uses basic criteria such as proximity, specialty, and EMR compatibility. A collaboration agreement is auto-generated for each successful match, and users can review and sign the agreement.
+
+The MVP should meet the following requirements:
+1. **Profile Submission:**
+   - Create user profiles for physicians and NPs, including:
+     - Specialty, location, work schedule, EMR system, DEA/prescriptive authority, malpractice coverage, etc.
+     - Use a simple form for profile submission (HTML/CSS).
+
+2. **Matching Algorithm:**
+   - Implement a basic matching algorithm that compares location, specialty, work schedule, and EMR system.
+   - Return potential matches based on this data.
+
+3. **Agreement Generation:**
+   - After matching, auto-generate a simple collaboration agreement (using basic templates).
+   - Provide a PDF or downloadable document with collaboration terms (e.g., schedule, scope of work, supervision details).
+
+4. **Compliance:**
+   - Integrate a simple compliance engine to check if the match complies with state laws (e.g., prescribing authority, supervision rules).
+   
+5. **Backend:**
+   - Use **FastAPI** to handle API endpoints and manage database operations.
+   - Use **SQLite** (or PostgreSQL if scaling) for data storage.
+   
+6. **Frontend:**
+   - Use basic HTML/CSS and JavaScript (vanilla or React.js) for displaying the profile form, match results, and contract.
+
+7. **API Integration:**
+   - Integrate with **CredentialMate/CREDMATE** APIs to verify credentials (licenses, malpractice, etc.) or pull related data (if available). This integration should support:
+     - License verification
+     - Malpractice coverage status
+
+8. **Deployment:**
+   - Host the application on **Replit**, using its web hosting features for a fast MVP launch.
+
+The goal is to have a fully functional MVP that enables profile creation, matching, agreement generation, and simple compliance validation.
