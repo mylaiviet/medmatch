@@ -1,0 +1,167 @@
+# SSOT: Business Rules & Compliance
+# Version: 1.0
+# Owner: Rules-MM
+# Last Updated: 2025-11-30
+
+# State-specific collaboration rules
+state_collaboration_rules:
+  # States with full practice authority for NPs
+  full_practice_authority:
+    - AK  # Alaska
+    - AZ  # Arizona
+    - CO  # Colorado
+    - CT  # Connecticut
+    - HI  # Hawaii
+    - ID  # Idaho
+    - IA  # Iowa
+    - ME  # Maine
+    - MD  # Maryland
+    - MN  # Minnesota
+    - MT  # Montana
+    - NE  # Nebraska
+    - NV  # Nevada
+    - NH  # New Hampshire
+    - NM  # New Mexico
+    - ND  # North Dakota
+    - OR  # Oregon
+    - RI  # Rhode Island
+    - SD  # South Dakota
+    - VT  # Vermont
+    - WA  # Washington
+    - WY  # Wyoming
+
+  # States requiring written collaboration agreements
+  collaboration_agreement_required:
+    - AL  # Alabama
+    - AR  # Arkansas
+    - CA  # California (restricted practice)
+    - DE  # Delaware
+    - FL  # Florida
+    - GA  # Georgia
+    - IL  # Illinois
+    - IN  # Indiana
+    - KS  # Kansas
+    - KY  # Kentucky
+    - LA  # Louisiana
+    - MA  # Massachusetts
+    - MI  # Michigan
+    - MS  # Mississippi
+    - MO  # Missouri
+    - NJ  # New Jersey
+    - NC  # North Carolina
+    - OH  # Ohio
+    - OK  # Oklahoma
+    - PA  # Pennsylvania
+    - SC  # South Carolina
+    - TN  # Tennessee
+    - TX  # Texas
+    - UT  # Utah
+    - VA  # Virginia
+    - WV  # West Virginia
+    - WI  # Wisconsin
+
+  # Special requirements by state
+  special_requirements:
+    CA:
+      - "Standardized Procedure Guidelines (SPGs) required"
+      - "Physician must be available for consultation"
+    TX:
+      - "Written prescriptive authority agreement required"
+      - "Physician must review 10% of charts"
+    FL:
+      - "Supervision within same practice location or 25 miles"
+      - "Quality assurance review required"
+
+# Credential requirements
+credential_requirements:
+  physician:
+    required:
+      - npi_number
+      - state_medical_license
+      - malpractice_insurance
+      - board_certification  # Preferred
+    optional:
+      - dea_number  # Required for controlled substances
+      - specialty_certification
+
+  nurse_practitioner:
+    required:
+      - npi_number
+      - state_nursing_license
+      - state_np_license  # In states that require separate NP license
+      - national_certification  # AANP or ANCC
+      - malpractice_insurance
+    optional:
+      - dea_number  # For prescribing controlled substances
+      - specialty_certification
+
+# Credential expiry warnings
+credential_expiry_thresholds:
+  critical: 30   # Days - block new agreements
+  warning: 90    # Days - show warning
+  notice: 180    # Days - send reminder
+
+# Agreement requirements
+agreement_requirements:
+  minimum_fields:
+    - physician_full_name
+    - np_full_name
+    - physician_npi
+    - np_npi
+    - collaboration_scope
+    - state_of_practice
+    - effective_date
+    - termination_clause
+    - signature_date_physician
+    - signature_date_np
+
+  optional_fields:
+    - chart_review_percentage
+    - consultation_availability
+    - prescribing_authority_scope
+    - compensation_terms
+
+  signature_requirements:
+    both_parties_must_sign: true
+    digital_signature_allowed: true
+    witness_required: false  # State-dependent
+
+# Compliance checks
+compliance_checks:
+  before_agreement_creation:
+    - verify_all_licenses_active
+    - verify_malpractice_current
+    - verify_state_allows_collaboration
+    - verify_no_expired_credentials
+    - verify_npi_numbers_valid
+
+  periodic_checks:
+    credential_expiry_check: "monthly"
+    license_status_check: "quarterly"
+    malpractice_coverage_check: "annually"
+
+# Match eligibility rules
+match_eligibility:
+  minimum_requirements:
+    - credential_verified: true
+    - profile_complete: true
+    - active_state_license: true
+    - malpractice_coverage: true
+
+  disqualifiers:
+    - credential_expired: true
+    - license_suspended: true
+    - under_investigation: true
+
+# Data retention
+data_retention:
+  agreements:
+    active: "indefinite"
+    terminated: "7_years"  # HIPAA requirement
+
+  credentials:
+    active_provider: "indefinite"
+    inactive_provider: "7_years"
+
+  compliance_logs:
+    retention_period: "7_years"

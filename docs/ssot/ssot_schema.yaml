@@ -1,0 +1,215 @@
+# SSOT: Database Schema Reference
+# Version: 1.0
+# Owner: DB-MM
+# Last Updated: 2025-11-30
+# Source: shared/schema.ts
+
+tables:
+  users:
+    description: "User accounts with authentication credentials"
+    primary_key: id
+    fields:
+      - id: varchar (UUID, auto-generated)
+      - username: text (unique, not null)
+      - email: text (unique, not null)
+      - password: text (hashed with bcrypt, not null)
+      - role: text ("Physician" | "NP", not null)
+      - createdAt: timestamp (auto)
+      - lastLogin: timestamp (nullable)
+    indexes:
+      - username (unique)
+      - email (unique)
+
+  profiles:
+    description: "Provider profiles with medical info and preferences"
+    primary_key: id
+    foreign_keys:
+      - userId -> users.id (unique, cascade delete)
+    fields:
+      - id: serial
+      - userId: varchar (unique, not null)
+      - role: text ("Physician" | "NP")
+      - fullName: text
+      - specialty: text
+      - subspecialty: text (nullable)
+      - yearsExperience: integer
+      - location: text ("City, State")
+      - city: text
+      - state: text (two-letter code)
+      - availability: jsonb ({ days: string[], hours: string })
+      - collaborationType: text ("Remote" | "On-site" | "Hybrid")
+      - telehealthAvailable: boolean
+      - emrSystems: text[] (array)
+      - collaborationPreferences: text (nullable)
+      - npiNumber: text (unique)
+      - deaNumber: text (nullable)
+      - hasDea: boolean
+      - malpracticeCoverage: boolean
+      - credentialVerified: boolean
+      - profileComplete: boolean
+      - bio: text (nullable)
+      - imageUrl: text (nullable)
+      - createdAt: timestamp
+      - updatedAt: timestamp
+    indexes:
+      - userId (unique)
+      - npiNumber (unique)
+      - state
+      - specialty
+
+  credentials:
+    description: "License details, DEA, NPI, malpractice documents"
+    primary_key: id
+    foreign_keys:
+      - profileId -> profiles.id (cascade delete)
+    fields:
+      - id: serial
+      - profileId: integer
+      - credentialType: text ("state_license" | "dea" | "npi" | "malpractice")
+      - licenseState: text (nullable, two-letter code)
+      - licenseNumber: text
+      - issueDate: date (nullable)
+      - expiryDate: date
+      - documentUrl: text (nullable)
+      - documentName: text (nullable)
+      - verified: boolean
+      - verifiedAt: timestamp (nullable)
+      - verifiedBy: varchar (nullable)
+      - notes: text (nullable)
+      - createdAt: timestamp
+      - updatedAt: timestamp
+    indexes:
+      - profileId
+      - credentialType
+      - expiryDate
+
+  licenseStates:
+    description: "State-specific license tracking"
+    primary_key: id
+    foreign_keys:
+      - profileId -> profiles.id (cascade delete)
+    fields:
+      - id: serial
+      - profileId: integer
+      - state: text (two-letter code)
+      - licenseNumber: text
+      - expiryDate: date
+      - active: boolean
+      - createdAt: timestamp
+    indexes:
+      - profileId
+      - state
+
+  agreements:
+    description: "Collaboration agreements between physicians and NPs"
+    primary_key: id
+    foreign_keys:
+      - physicianId -> profiles.id
+      - npId -> profiles.id
+      - matchId -> matches.id (nullable)
+    fields:
+      - id: serial
+      - physicianId: integer
+      - npId: integer
+      - matchId: integer (nullable)
+      - agreementText: text
+      - status: text ("draft" | "pending" | "signed" | "active" | "terminated")
+      - physicianSignedAt: timestamp (nullable)
+      - npSignedAt: timestamp (nullable)
+      - effectiveDate: date (nullable)
+      - terminationDate: date (nullable)
+      - templateVersion: text (default "1.0")
+      - createdAt: timestamp
+      - updatedAt: timestamp
+    indexes:
+      - physicianId
+      - npId
+      - matchId
+      - status
+
+  matches:
+    description: "Match suggestions with scoring and status"
+    primary_key: id
+    foreign_keys:
+      - profileId -> profiles.id
+      - matchedProfileId -> profiles.id
+      - initiatedBy -> profiles.id (nullable)
+    fields:
+      - id: serial
+      - profileId: integer
+      - matchedProfileId: integer
+      - score: integer (0-100)
+      - reasons: text[] (array)
+      - scoreBreakdown: jsonb ({ specialty: 30, location: 15, ... })
+      - status: text ("suggested" | "accepted" | "rejected" | "expired")
+      - initiatedBy: integer (nullable)
+      - createdAt: timestamp
+      - respondedAt: timestamp (nullable)
+    indexes:
+      - profileId
+      - matchedProfileId
+      - status
+      - score
+
+  complianceLogs:
+    description: "Audit trail for compliance checks"
+    primary_key: id
+    foreign_keys:
+      - profileId -> profiles.id
+      - agreementId -> agreements.id (nullable)
+    fields:
+      - id: serial
+      - profileId: integer
+      - agreementId: integer (nullable)
+      - checkType: text ("credential_expiry" | "state_license" | "dea_status" | "agreement_creation")
+      - status: text ("pass" | "warning" | "fail")
+      - message: text
+      - details: jsonb (nullable)
+      - createdAt: timestamp
+    indexes:
+      - profileId
+      - agreementId
+      - checkType
+      - status
+      - createdAt
+
+  session:
+    description: "PostgreSQL session store (created by connect-pg-simple)"
+    primary_key: sid
+    fields:
+      - sid: varchar (session ID)
+      - sess: json (session data)
+      - expire: timestamp (session expiration)
+    note: "Auto-created by connect-pg-simple, don't modify manually"
+
+# Migration strategy
+migrations:
+  current_status: "Using db:push (non-deterministic)"
+  recommended: "Switch to db:generate + db:migrate"
+  commands:
+    generate: "npm run db:generate"
+    apply: "npm run db:migrate"
+    rollback: "Custom script needed"
+
+# Constraints & Rules
+constraints:
+  foreign_key_actions:
+    profiles_userId: "CASCADE DELETE"  # Delete profile when user deleted
+    credentials_profileId: "CASCADE DELETE"
+    licenseStates_profileId: "CASCADE DELETE"
+    agreements_physicianId: "RESTRICT"  # Don't allow deleting profiles with agreements
+    agreements_npId: "RESTRICT"
+    matches_profileId: "CASCADE DELETE"
+
+  unique_constraints:
+    - users.username
+    - users.email
+    - profiles.userId
+    - profiles.npiNumber
+
+  check_constraints:
+    - "users.role IN ('Physician', 'NP')"
+    - "profiles.role IN ('Physician', 'NP')"
+    - "agreements.status IN ('draft', 'pending', 'signed', 'active', 'terminated')"
+    - "matches.status IN ('suggested', 'accepted', 'rejected', 'expired')"
+    - "matches.score BETWEEN 0 AND 100"

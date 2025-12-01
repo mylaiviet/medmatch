@@ -1,0 +1,243 @@
+# SSOT: Application Fields & Validation
+# Version: 1.0
+# Owner: Frontend-MM, Backend-MM
+# Last Updated: 2025-11-30
+
+# Profile creation fields
+profile_fields:
+  authentication:
+    username:
+      type: string
+      required: true
+      min_length: 3
+      max_length: 50
+      pattern: "^[a-zA-Z0-9_-]+$"
+      validation_message: "Username must be 3-50 characters, alphanumeric, underscores, or hyphens"
+
+    email:
+      type: email
+      required: true
+      pattern: "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$"
+      validation_message: "Must be a valid email address"
+
+    password:
+      type: string
+      required: true
+      min_length: 8
+      pattern: "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&])[A-Za-z\\d@$!%*?&]{8,}$"
+      validation_message: "Password must be at least 8 characters with uppercase, lowercase, number, and special character"
+
+  basic_info:
+    role:
+      type: enum
+      required: true
+      options: ["Physician", "NP"]
+      validation_message: "Role must be either Physician or NP"
+
+    fullName:
+      type: string
+      required: true
+      min_length: 2
+      max_length: 100
+      validation_message: "Full name is required"
+
+    npiNumber:
+      type: string
+      required: true
+      pattern: "^\\d{10}$"
+      validation_message: "NPI must be exactly 10 digits"
+      external_validation: "Verify against NPPES registry"
+
+  medical_info:
+    specialty:
+      type: enum
+      required: true
+      options:
+        - "Family Medicine"
+        - "Internal Medicine"
+        - "Pediatrics"
+        - "Emergency Medicine"
+        - "Psychiatry"
+        - "Cardiology"
+        - "Dermatology"
+        - "Orthopedics"
+        - "Neurology"
+        - "Obstetrics/Gynecology"
+        - "Other"
+      validation_message: "Specialty is required"
+
+    subspecialty:
+      type: string
+      required: false
+      max_length: 100
+      conditional: "If specialty is 'Other'"
+
+    yearsExperience:
+      type: integer
+      required: true
+      min: 0
+      max: 70
+      validation_message: "Years of experience must be between 0 and 70"
+
+  location:
+    city:
+      type: string
+      required: true
+      max_length: 100
+
+    state:
+      type: enum
+      required: true
+      options:
+        - AL, AK, AZ, AR, CA, CO, CT, DE, FL, GA, HI, ID, IL, IN, IA, KS, KY,
+          LA, ME, MD, MA, MI, MN, MS, MO, MT, NE, NV, NH, NJ, NM, NY, NC, ND,
+          OH, OK, OR, PA, RI, SC, SD, TN, TX, UT, VT, VA, WA, WV, WI, WY, DC
+      validation_message: "Must select a valid US state"
+
+    location:
+      type: string
+      required: true
+      computed: "Concatenate city + ', ' + state"
+
+  work_preferences:
+    collaborationType:
+      type: enum
+      required: true
+      options: ["Remote", "On-site", "Hybrid"]
+      validation_message: "Collaboration type is required"
+
+    telehealthAvailable:
+      type: boolean
+      required: false
+      default: false
+
+    availability:
+      type: jsonb
+      required: true
+      schema:
+        days:
+          type: array
+          items:
+            enum: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+        hours:
+          type: string
+          pattern: "^(\\d{1,2}:\\d{2}\\s?[AP]M\\s?-\\s?\\d{1,2}:\\d{2}\\s?[AP]M)$"
+      validation_message: "Must select at least one day and provide hours"
+
+    emrSystems:
+      type: array
+      required: true
+      min_items: 1
+      items:
+        enum:
+          - "Epic"
+          - "Cerner"
+          - "Athenahealth"
+          - "eClinicalWorks"
+          - "NextGen"
+          - "Allscripts"
+          - "Practice Fusion"
+          - "Other"
+      validation_message: "Must select at least one EMR system"
+
+  credentials:
+    deaNumber:
+      type: string
+      required: false
+      pattern: "^[A-Z]{2}\\d{7}$"
+      validation_message: "DEA number format: 2 letters + 7 digits (e.g., AB1234563)"
+
+    hasDea:
+      type: boolean
+      required: true
+      computed: "True if deaNumber is provided"
+
+    malpracticeCoverage:
+      type: boolean
+      required: true
+      validation_message: "Must confirm malpractice coverage"
+
+  optional:
+    bio:
+      type: text
+      required: false
+      max_length: 1000
+
+    imageUrl:
+      type: string
+      required: false
+      pattern: "^https?://.+\\.(jpg|jpeg|png|gif|webp)$"
+
+    collaborationPreferences:
+      type: text
+      required: false
+      max_length: 500
+
+# Credential upload fields
+credential_fields:
+  credentialType:
+    type: enum
+    required: true
+    options: ["state_license", "dea", "npi", "malpractice"]
+
+  licenseState:
+    type: enum
+    required: conditional
+    conditional: "Required if credentialType is 'state_license'"
+    options: [Same as profile_fields.location.state.options]
+
+  licenseNumber:
+    type: string
+    required: true
+    max_length: 50
+
+  expiryDate:
+    type: date
+    required: true
+    validation: "Must be in the future"
+
+  documentUrl:
+    type: file_upload
+    required: false
+    allowed_types: ["application/pdf", "image/jpeg", "image/png"]
+    max_size: 10485760  # 10MB in bytes
+
+# Agreement fields
+agreement_fields:
+  physicianId:
+    type: integer
+    required: true
+    references: profiles.id
+
+  npId:
+    type: integer
+    required: true
+    references: profiles.id
+
+  agreementText:
+    type: text
+    required: true
+    min_length: 100
+
+  status:
+    type: enum
+    required: true
+    options: ["draft", "pending", "signed", "active", "terminated"]
+    default: "draft"
+
+# Form validation rules
+validation_rules:
+  cross_field:
+    - rule: "If role is 'Physician', specialty cannot be 'Nurse Practitioner'"
+    - rule: "If role is 'NP', must have active nursing license"
+    - rule: "If collaborationType is 'Remote', location can be more flexible"
+
+  async_validation:
+    - field: npiNumber
+      api: "https://npiregistry.cms.hhs.gov/api/"
+      cache: true
+      cache_duration: 7_days
+
+    - field: deaNumber
+      api: "Internal DEA verification service"
+      required_for: "Controlled substance prescribing"

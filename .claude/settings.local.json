@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(tree:*)",
+      "Bash(cat:*)",
+      "Bash(git -C c:/medmatch log --oneline)",
+      "Bash(find:*)",
+      "Bash(dir /s /b c:medmatch.env*)",
+      "Bash(dir /s /b c:medmatch*.ts c:medmatch*.tsx)",
+      "Bash(findstr:*)",
+      "Bash(dir:*)",
+      "Bash(npm install:*)",
+      "Bash(git add:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

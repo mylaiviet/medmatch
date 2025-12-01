@@ -1,0 +1,104 @@
+# RIS (Reasoning-Intent-Signal) Classes
+# Version: 1.0
+# Last Updated: 2025-11-30
+
+ris_classes:
+  RIS_MATCH:
+    description: "Matching algorithm logic, scoring, compatibility checks"
+    owner: "Backend-MM, Rules-MM"
+    examples:
+      - "Enhanced matching algorithm with 100-point scoring"
+      - "Geographic distance calculation"
+      - "Specialty compatibility checks"
+
+  RIS_APP:
+    description: "Application ingestion, profile creation, data validation"
+    owner: "Backend-MM, Parser-MM"
+    examples:
+      - "Profile creation endpoint"
+      - "Credential upload handling"
+      - "Form validation"
+
+  RIS_CONTRACT:
+    description: "Collaboration agreements, templates, signature tracking"
+    owner: "Backend-MM, Rules-MM"
+    examples:
+      - "Agreement text generation"
+      - "State compliance checks"
+      - "PDF generation"
+
+  RIS_PARSER:
+    description: "Parsing, validation, OCR, structured extraction"
+    owner: "Parser-MM"
+    examples:
+      - "License document OCR"
+      - "DEA number validation"
+      - "NPI verification"
+
+  RIS_RULE:
+    description: "Business rule decisions, eligibility, compliance"
+    owner: "Rules-MM"
+    examples:
+      - "State-specific collaboration rules"
+      - "Credential expiry checks"
+      - "Match eligibility"
+
+  RIS_UI:
+    description: "User-facing elements, forms, components"
+    owner: "Frontend-MM"
+    examples:
+      - "Login/signup forms"
+      - "Profile creation wizard"
+      - "Match display cards"
+
+  RIS_INFRA:
+    description: "Infrastructure decisions, deployment, scaling"
+    owner: "Infra-MM"
+    examples:
+      - "Docker configuration"
+      - "AWS Terraform setup"
+      - "Database connection pooling"
+
+  RIS_DB:
+    description: "Schema decisions, migrations, indexes"
+    owner: "DB-MM"
+    examples:
+      - "Add credentials table"
+      - "Create index on profiles.npiNumber"
+      - "Migration to add userId foreign key"
+
+  RIS_AI:
+    description: "Model selection, inference pipeline, embeddings"
+    owner: "AI-MM"
+    examples:
+      - "Credential parsing with GPT-4"
+      - "Match ranking with embeddings"
+      - "State compliance checking with LLM"
+
+  RIS_AUTH:
+    description: "Authentication, authorization, session management"
+    owner: "Security-MM, Backend-MM"
+    examples:
+      - "Passport Local Strategy implementation"
+      - "Session store configuration"
+      - "Password hashing with bcrypt"
+
+  RIS_COMPLIANCE:
+    description: "HIPAA, SOC2, audit logging, PHI handling"
+    owner: "Security-MM, Rules-MM"
+    examples:
+      - "Add audit_logs table"
+      - "PHI encryption at rest"
+      - "Compliance dashboard creation"
+
+# RIS Event Template
+ris_event_template: |
+  RIS_CLASS: [One of the classes above]
+  RIS_ID: [Unique identifier, format: CLASS-YYYYMMDD-NNN]
+  TIMESTAMP: [ISO 8601 timestamp]
+  ACTOR: [Agent name, e.g., Backend-MM, Orchestrator-MM]
+  CONTEXT: [What triggered this event]
+  INTENT: [What you're trying to accomplish]
+  ACTION: [What you actually did]
+  SIGNAL: [Success/Warning/Error + key metrics]
+  FOLLOWUP: [Next steps or dependencies]

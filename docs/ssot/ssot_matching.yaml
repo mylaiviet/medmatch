@@ -1,0 +1,81 @@
+# SSOT: Matching Algorithm Configuration
+# Version: 1.0
+# Owner: Backend-MM, Rules-MM
+# Last Updated: 2025-11-30
+
+scoring_weights:
+  specialty_match: 30
+  location_proximity: 25
+  emr_compatibility: 15
+  collaboration_type: 10
+  availability_overlap: 10
+  experience_match: 5
+  telehealth_preference: 5
+  total_points: 100
+
+scoring_rules:
+  specialty_match:
+    exact_match: 30
+    subspecialty_match: 20
+    related_specialty: 10
+    no_match: 0
+
+  location_proximity:
+    same_city: 25
+    same_state: 15
+    adjacent_state: 5
+    remote_only: 25  # Remote collaboration doesn't penalize distance
+
+  emr_compatibility:
+    three_or_more_common: 15
+    two_common: 10
+    one_common: 5
+    none_common: 0
+
+  collaboration_type:
+    exact_match: 10  # Both want remote, on-site, or hybrid
+    hybrid_compatible: 7  # One hybrid, one remote/on-site
+    no_match: 0
+
+  availability_overlap:
+    high_overlap: 10  # 4+ days overlap
+    medium_overlap: 6  # 2-3 days overlap
+    low_overlap: 3   # 1 day overlap
+    no_overlap: 0
+
+  experience_match:
+    within_5_years: 5
+    within_10_years: 3
+    more_than_10_years: 1
+
+  telehealth_preference:
+    both_yes: 5
+    one_yes: 3
+    both_no: 0
+
+match_thresholds:
+  excellent: 80  # 80-100 points
+  good: 60       # 60-79 points
+  fair: 40       # 40-59 points
+  poor: 0        # 0-39 points (don't show)
+
+minimum_score_to_display: 40
+
+max_matches_per_profile: 10
+
+match_expiry_days: 30  # Matches expire after 30 days if not acted upon
+
+filters:
+  required:
+    - credential_verified: true
+    - profile_complete: true
+
+  optional:
+    - state_compatibility: true  # Check if states allow collaboration
+    - dea_required: false  # Not all specialties require DEA
+
+# Future: ML-based scoring
+ml_scoring:
+  enabled: false
+  model: null
+  fallback_to_rules: true

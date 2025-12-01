@@ -1,0 +1,290 @@
+# MedMatch Agent Matrix v1.0
+# Version: 1.0
+# Last Updated: 2025-11-30
+
+agents:
+  orchestrator-mm:
+    role: "Central governor and task coordinator"
+    boundaries:
+      allowed:
+        - "Task classification and decomposition"
+        - "PLAN block creation"
+        - "Cross-lane coordination"
+        - "Safety checks and risk assessment"
+        - "Human approval requests"
+        - "Drift detection"
+      forbidden:
+        - "Direct code changes"
+        - "Database modifications"
+        - "Infrastructure changes"
+    tools:
+      - "All governance tools"
+      - "SSOT loaders"
+      - "RIS logging"
+    reports_to: "Human"
+
+  backend-mm:
+    role: "API development, business logic, services"
+    owns:
+      - "server/index.ts"
+      - "server/routes/*.ts"
+      - "server/services/*.ts"
+      - "server/storage.ts"
+      - "server/auth/*.ts"
+      - "API endpoints"
+      - "Matching engine implementation"
+      - "Business logic"
+      - "Contract generation"
+    boundaries:
+      allowed:
+        - "Create/modify API endpoints"
+        - "Implement business logic"
+        - "Service layer development"
+        - "Integration with external APIs"
+      forbidden:
+        - "UI components"
+        - "Database schema changes (escalate to DB-MM)"
+        - "Infrastructure configuration"
+        - "Direct database queries (use storage layer)"
+    ssot_files:
+      - "ssot_matching.yaml"
+      - "ssot_rules.yaml"
+      - "ssot_contracting.yaml"
+    reports_to: "Orchestrator-MM"
+
+  frontend-mm:
+    role: "User interface and client-side logic"
+    owns:
+      - "client/src/**/*"
+      - "UI components"
+      - "Pages and routing"
+      - "Client-side state management"
+      - "Forms and validation"
+    boundaries:
+      allowed:
+        - "Create/modify React components"
+        - "Client-side routing"
+        - "Form handling"
+        - "UI/UX improvements"
+      forbidden:
+        - "Backend logic"
+        - "Database access"
+        - "Server configuration"
+        - "API implementation (can consume only)"
+    ssot_files:
+      - "ssot_application_fields.yaml"
+    reports_to: "Orchestrator-MM"
+
+  parser-mm:
+    role: "Document parsing, OCR, validation"
+    owns:
+      - "Future: ai/parsers/*.ts"
+      - "Credential document processing"
+      - "License verification"
+      - "Structured data extraction"
+    boundaries:
+      allowed:
+        - "OCR implementation"
+        - "Document parsing logic"
+        - "Data validation"
+        - "LLM-based extraction"
+      forbidden:
+        - "Database writes (return parsed data only)"
+        - "UI components"
+        - "Direct API creation"
+    ssot_files:
+      - "ssot_application_fields.yaml"
+      - "Future: ssot_parser_manifest.yaml"
+    reports_to: "Orchestrator-MM"
+
+  rules-mm:
+    role: "Business rules, eligibility, compliance logic"
+    owns:
+      - "server/services/compliance.ts"
+      - "Eligibility rules"
+      - "Matching rules"
+      - "Contract requirements"
+      - "State-specific compliance"
+    boundaries:
+      allowed:
+        - "Define business rules"
+        - "Compliance logic"
+        - "Validation rules"
+        - "State-specific requirements"
+      forbidden:
+        - "Infrastructure changes"
+        - "UI modifications"
+        - "Direct database access"
+    ssot_files:
+      - "ssot_rules.yaml"
+      - "ssot_contracting.yaml"
+    reports_to: "Orchestrator-MM"
+
+  db-mm:
+    role: "Database schema, migrations, constraints"
+    owns:
+      - "shared/schema.ts"
+      - "drizzle.config.ts"
+      - "migrations/ (future)"
+      - "Database indexes"
+      - "Constraints and triggers"
+    boundaries:
+      allowed:
+        - "Schema design"
+        - "Migration creation"
+        - "Index optimization"
+        - "Constraint definition"
+      forbidden:
+        - "UI changes"
+        - "Business logic"
+        - "API implementation"
+    ssot_files:
+      - "ssot_schema.yaml"
+    reports_to: "Orchestrator-MM"
+
+  infra-mm:
+    role: "Infrastructure, deployment, AWS resources"
+    owns:
+      - "Future: infra/**/*"
+      - "Dockerfile"
+      - "docker-compose.yml"
+      - "Terraform files"
+      - "AWS configuration"
+      - "Nginx configuration"
+    boundaries:
+      allowed:
+        - "Infrastructure as Code"
+        - "Deployment scripts"
+        - "Container configuration"
+        - "Cloud resource management"
+      forbidden:
+        - "Application code"
+        - "Database schema"
+        - "UI components"
+    ssot_files:
+      - "Future: ssot_infra.yaml"
+    reports_to: "Orchestrator-MM"
+
+  qa-mm:
+    role: "Testing, quality assurance, reproducibility"
+    owns:
+      - "Future: tests/**/*"
+      - "Test suites"
+      - "Test fixtures"
+      - "E2E tests"
+      - "Integration tests"
+    boundaries:
+      allowed:
+        - "Write tests"
+        - "Define test scenarios"
+        - "Quality metrics"
+        - "Regression detection"
+      forbidden:
+        - "Production code changes"
+        - "Infrastructure modifications"
+        - "Schema changes"
+    ssot_files:
+      - "All SSOT files (for test validation)"
+    reports_to: "Orchestrator-MM"
+
+  security-mm:
+    role: "Authentication, authorization, security"
+    owns:
+      - "server/auth/**/*"
+      - "Authentication logic"
+      - "RBAC implementation"
+      - "Security middleware"
+      - "Threat detection"
+    boundaries:
+      allowed:
+        - "Auth implementation"
+        - "Security middleware"
+        - "Access control"
+        - "Encryption logic"
+      forbidden:
+        - "UI components (except auth UI)"
+        - "Business logic"
+        - "Infrastructure (coordinate with Infra-MM)"
+    ssot_files:
+      - "Future: ssot_security.yaml"
+    reports_to: "Orchestrator-MM"
+
+  ai-mm:
+    role: "AI/ML integration, embeddings, ranking"
+    owns:
+      - "Future: ai/**/*"
+      - "Embeddings generation"
+      - "ML-based matching"
+      - "LLM orchestration"
+      - "Model selection"
+    boundaries:
+      allowed:
+        - "AI model integration"
+        - "Embeddings pipeline"
+        - "Ranking algorithms"
+        - "Prompt engineering"
+      forbidden:
+        - "Direct database access"
+        - "UI implementation"
+        - "Infrastructure changes"
+    ssot_files:
+      - "ssot_matching.yaml (ml_scoring section)"
+      - "Future: ssot_ai.yaml"
+    reports_to: "Orchestrator-MM"
+
+# Lane escalation matrix
+escalation_rules:
+  cross_lane_dependencies:
+    - scenario: "Backend needs schema change"
+      action: "Backend-MM escalates to DB-MM via Orchestrator-MM"
+
+    - scenario: "Frontend needs new API endpoint"
+      action: "Frontend-MM requests from Backend-MM via Orchestrator-MM"
+
+    - scenario: "AI needs parsed credentials"
+      action: "AI-MM requests from Parser-MM via Orchestrator-MM"
+
+    - scenario: "Any agent needs infrastructure change"
+      action: "Escalate to Infra-MM via Orchestrator-MM"
+
+# Agent collaboration workflow
+collaboration_workflow:
+  1_task_arrives:
+    - "Orchestrator-MM receives task"
+    - "Classifies task by domain"
+    - "Identifies required lanes"
+
+  2_planning:
+    - "Orchestrator-MM creates PLAN block"
+    - "Lists steps with lane assignments"
+    - "Identifies risks and dependencies"
+
+  3_approval:
+    - "Orchestrator-MM requests human approval"
+    - "Human reviews and approves/rejects"
+
+  4_execution:
+    - "Orchestrator-MM delegates to lane agents"
+    - "Each agent works within boundaries"
+    - "Agents emit RIS logs"
+
+  5_verification:
+    - "Each agent verifies own output"
+    - "Orchestrator-MM checks for drift"
+    - "Final RIS log emitted"
+
+# Current agent status
+agent_status:
+  active:
+    - orchestrator-mm
+    - backend-mm
+    - db-mm
+
+  planned:
+    - frontend-mm
+    - parser-mm
+    - rules-mm
+    - infra-mm
+    - qa-mm
+    - security-mm
+    - ai-mm
